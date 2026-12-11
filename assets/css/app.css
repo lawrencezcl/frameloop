@@ -498,7 +498,14 @@ html[data-theme="dark"] .i-moon { display: block; }
   position: relative; overflow: hidden; border-radius: 16px; background: #0A0A0C;
   aspect-ratio: 16 / 9; isolation: isolate;
 }
-.player.is-vertical { aspect-ratio: 9 / 16; max-height: 72vh; margin: 0 auto; width: min(100%, 400px); }
+.player.is-vertical { aspect-ratio: 16 / 9; }
+.player.is-vertical .p-bg {
+  position: absolute; inset: -12%; z-index: 0;
+  background: center / cover no-repeat;
+  filter: blur(34px) saturate(1.25) brightness(.5);
+  transform: scale(1.06);
+}
+.player.is-vertical img, .player.is-vertical video { position: relative; z-index: 1; object-fit: contain; }
 .player img { width: 100%; height: 100%; object-fit: cover; }
 .player.is-playing img { animation: kenburns var(--dur, 8s) linear infinite alternate; }
 @keyframes kenburns {
@@ -696,7 +703,3 @@ html[data-theme="dark"] .i-moon { display: block; }
 input[type="search"]::-webkit-search-cancel-button,
 input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
 
-/* vertical work detail: tighter left column */
-@media (min-width: 1001px) {
-  .d-grid.is-vertical { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
-}

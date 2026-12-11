@@ -382,6 +382,7 @@
       <div class="d-grid ${w.aspect === "9:16" ? "is-vertical" : ""}">
         <div class="player-col">
           <div class="player ${w.aspect === "9:16" ? "is-vertical" : ""}" id="player" style="--dur:${w.duration}s">
+            ${w.aspect === "9:16" ? `<div class="p-bg" style="background-image:url('${media(w)}')"></div>` : ""}
             ${w.video
               ? `<video src="${w.video}" poster="${media(w)}" playsinline muted loop autoplay controls></video>`
               : `<img src="${media(w)}" alt="${esc(w.title)} 预览静帧" width="${w.aspect === "9:16" ? 900 : 1600}" height="${w.aspect === "9:16" ? 1600 : 900}" />`}
