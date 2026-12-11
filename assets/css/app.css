@@ -498,7 +498,7 @@ html[data-theme="dark"] .i-moon { display: block; }
   position: relative; overflow: hidden; border-radius: 16px; background: #0A0A0C;
   aspect-ratio: 16 / 9; isolation: isolate;
 }
-.player.is-vertical { aspect-ratio: 9 / 16; max-height: 76vh; margin: 0 auto; width: min(100%, 420px); }
+.player.is-vertical { aspect-ratio: 9 / 16; max-height: 72vh; margin: 0 auto; width: min(100%, 400px); }
 .player img { width: 100%; height: 100%; object-fit: cover; }
 .player.is-playing img { animation: kenburns var(--dur, 8s) linear infinite alternate; }
 @keyframes kenburns {
@@ -695,3 +695,8 @@ html[data-theme="dark"] .i-moon { display: block; }
 .player:has(video) .p-center, .player:has(video) .p-bottom { display: none; }
 input[type="search"]::-webkit-search-cancel-button,
 input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+
+/* vertical work detail: tighter left column */
+@media (min-width: 1001px) {
+  .d-grid.is-vertical { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
+}

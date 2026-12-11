@@ -1,5 +1,8 @@
 # FRAMELOOP — AI 影像作品档案
 
+> 线上地址：https://frameloop-7b4.pages.dev
+> 仓库：https://github.com/lawrencezcl/frameloop
+
 一个以画面为先的 AI 视频展示与发现站点：作品画廊、分类/标签筛选、搜索、静帧预览与详情页、创作者与模型索引。
 
 视觉与信息架构参考 [bananagallery.cn](https://bananagallery.cn) 的编辑式画廊语言：`#FAFAFA` 浅底、`#18181B` 墨黑文字、香蕉黄 `#F5C400` 点缀、大留白、发丝级分隔线，把内容本身放在视觉中心。

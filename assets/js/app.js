@@ -379,7 +379,7 @@
         <p class="d-brief">${esc(w.brief)} <span style="color:var(--ink-3)">${esc(w.en)}</span></p>
       </div>
 
-      <div class="d-grid">
+      <div class="d-grid ${w.aspect === "9:16" ? "is-vertical" : ""}">
         <div class="player-col">
           <div class="player ${w.aspect === "9:16" ? "is-vertical" : ""}" id="player" style="--dur:${w.duration}s">
             ${w.video
