@@ -1,236 +1,384 @@
-/* FRAMELOOP — archive data
- * 演示数据：影像素材为 CC 授权图库静帧，用于版式与交互演示。
+/* FRAMELOOP — 收录数据
+ * 数据来源：RSS / Atom（OpenAI、Variety、fxguide、Frame.io）与 GitHub Search
+ * 采集脚本：scripts/collect.mjs（原文快照见 assets/raw.json）
+ * 本文件是人工策展层：标题中文化、分类、摘要与标签；原文链接与发布日保留原值。
  */
 
-const CATEGORIES = [
-  { id: "city",      name: "城市夜景",   en: "City & Night",      desc: "霓虹、雾汽与深夜街道的光线实验。" },
-  { id: "brand",     name: "品牌广告",   en: "Brand & Product",   desc: "产品特写、材质布光与可复用的商业镜头。" },
-  { id: "nature",    name: "自然纪录",   en: "Nature & Doc",      desc: "航拍、长焦与真实感的气候叙事。" },
-  { id: "portrait",  name: "人像与角色", en: "Portrait & Cast",   desc: "面部一致性、逆光与情绪调度。" },
-  { id: "abstract",  name: "概念与抽象", en: "Concept & Abstract", desc: "光学瑕疵、散景与材质的抽象构成。" },
-  { id: "type",      name: "字体与图形", en: "Type & Graphic",    desc: "字形生成、版式动效与品牌标识。" },
-  { id: "space",     name: "空间与建筑", en: "Space & Architecture", desc: "混凝土、光线与建筑漫游镜头。" },
-  { id: "music",     name: "音乐现场",   en: "Music & Live",      desc: "舞台光、节奏剪辑与现场氛围。" },
+const SOURCES = [
+  { id: "openai", name: "OpenAI", kind: "rss", url: "https://openai.com/news/rss.xml", note: "官方博客 · 案例与模型" },
+  { id: "variety", name: "Variety", kind: "rss", url: "https://variety.com/t/ai/feed/", note: "产业媒体 · 影视 AI" },
+  { id: "fxguide", name: "fxguide", kind: "rss", url: "https://www.fxguide.com/tag/ai/feed/", note: "视效与制作技术" },
+  { id: "frameio", name: "Frame.io Insider", kind: "rss", url: "https://blog.frame.io/feed/", note: "后期工作流" },
+  { id: "github", name: "GitHub", kind: "api", url: "https://github.com/search?q=topic%3Aai-video&type=repositories", note: "仓库检索 · 开源项目" },
 ];
 
-const MODELS = [
-  { id: "sora-2",      name: "Sora 2",           vendor: "OpenAI" },
-  { id: "veo-3",       name: "Veo 3.1",          vendor: "Google DeepMind" },
-  { id: "runway-g4",   name: "Gen-4",            vendor: "Runway" },
-  { id: "kling-25",    name: "Kling 2.5",        vendor: "快手可灵" },
-  { id: "hailuo-02",   name: "Hailuo 02",        vendor: "MiniMax" },
-  { id: "pika-22",     name: "Pika 2.2",         vendor: "Pika Labs" },
+const KINDS = [
+  { id: "case",  name: "案例", en: "Case Study", desc: "品牌、工作室与片方把 AI 放进真实制作流程的落地记录。" },
+  { id: "model", name: "模型", en: "Model",      desc: "视频生成模型的发布、能力边界与系统卡。" },
+  { id: "tool",  name: "工具", en: "Tool",       desc: "可安装、可运行的开源项目：编辑器、工作流与生产流水线。" },
+  { id: "craft", name: "技法", en: "Craft",      desc: "工作流、工程化与创作方法的一手拆解。" },
+  { id: "news",  name: "行业", en: "Industry",   desc: "授权、版权、成本与平台规则的变动。" },
 ];
 
-const CREATORS = [
-  { id: "northloop",  name: "Northloop",      handle: "@northloop",   bio: "东京 / 夜景与城市长焦，偏爱钠灯的暖橙。", tone: 1 },
-  { id: "halcyon",    name: "Halcyon Studio", handle: "@halcyon.std", bio: "上海 / 商业影像工作室，专攻产品材质与布光。", tone: 2 },
-  { id: "mori",       name: "Mori Film",      handle: "@mori.film",   bio: "温哥华 / 自然纪录方向，航拍与延时。", tone: 3 },
-  { id: "yuki",       name: "Yuki Ando",      handle: "@yuki_ando",   bio: "京都 / 人像与角色一致性实验。", tone: 4 },
-  { id: "pale",       name: "Pale Signal",    handle: "@pale.signal", bio: "柏林 / 抽象光学，喜欢镜头缺陷。", tone: 5 },
-  { id: "grid",       name: "Grid Office",    handle: "@grid.office", bio: "首尔 / 字体、网格与版式动效。", tone: 6 },
-  { id: "atelier",    name: "Atelier Mo",     handle: "@atelier.mo",  bio: "巴黎 / 建筑空间与自然光研究。", tone: 7 },
-  { id: "lowend",     name: "Low End",        handle: "@lowend",      bio: "洛杉矶 / 音乐视觉与现场切片。", tone: 8 },
-  { id: "ninevolt",   name: "Nine Volt",      handle: "@ninevolt",    bio: "香港 / 城市结构，喜欢仰角与钢索。", tone: 9 },
-  { id: "fogbank",    name: "Fogbank",        handle: "@fogbank",     bio: "雷克雅未克 / 海岸与极端天气。", tone: 10 },
-  { id: "softmachine", name: "Soft Machine",  handle: "@soft.machine", bio: "杭州 / 桌面商业，材质与慢镜。", tone: 11 },
+const ENTRIES = [
+  /* ---------- 案例 ---------- */
+  {
+    id: "higgsfield-ten-minutes", title: "把 AI 视频从 1 分钟推到 10 分钟", sub: "Higgsfield takes AI video from 1 minute to over 10",
+    kind: "case", source: "openai", url: "https://openai.com/index/higgsfield-longer-videos-voice",
+    date: "2026-10-13", author: "OpenAI", image: "assets/media/higgsfield-ten-minutes.webp",
+    summary: "Higgsfield 借 GPT-6 Astra 把单条生成片长从 1 分钟拉到 10 分钟以上，并用 GPT-Live 试水声音驱动的表演控制。",
+    tags: ["长片生成", "声音驱动", "商业片"]
+  },
+  {
+    id: "invideo-grading", title: "调色效率提升 3 倍的剪辑台", sub: "How invideo improves color grading 3x with GPT-6 Astra",
+    kind: "case", source: "openai", url: "https://openai.com/index/invideo-builds-with-gpt-6-astra",
+    date: "2026-09-23", author: "OpenAI", image: "assets/media/invideo-grading.webp",
+    summary: "invideo 用 GPT-6 Astra 做剪辑规划：调色与校色效率提升三倍，一天内产出 50 个自定义效果。",
+    tags: ["调色", "自动化剪辑", "批量生产"]
+  },
+  {
+    id: "higgsfield-one-day", title: "一天上线一个新视频功能", sub: "Higgsfield AI ships new video features in a day",
+    kind: "case", source: "openai", url: "https://openai.com/index/higgsfield-from-prompt-to-production-with-astra",
+    date: "2026-09-21", author: "OpenAI", image: "assets/media/higgsfield-one-day.webp",
+    summary: "面向小商家的广告生成工具，从想法到上线压进一天：模型能力之外，真正的差距在交付节奏。",
+    tags: ["小商家", "广告生成", "产品迭代"]
+  },
+  {
+    id: "impossible-objects", title: "把本地 AI 模型接进 VFX 管线", sub: "Impossible Objects superpowers VFX production with AI models on HP ZGX Nano",
+    kind: "case", source: "fxguide", url: "https://www.fxguide.com/quicktakes/impossible-objects-superpowers-vfx-production-with-ai-models-running-on-hp-zgx-nano/",
+    date: "2026-08-11", author: "fxguide", image: "assets/media/impossible-objects.webp",
+    summary: "洛杉矶的 Impossible Objects 用桌面级工作站跑本地模型，让生成式工具与传统合成、回批流程并排工作。",
+    tags: ["VFX", "本地部署", "混合工作流"]
+  },
+  {
+    id: "descript-dubbing", title: "整库视频的多语配音怎么做", sub: "How Descript engineers multilingual video dubbing at scale",
+    kind: "case", source: "openai", url: "https://openai.com/index/descript",
+    date: "2026-03-06", author: "OpenAI", image: "assets/media/descript-dubbing.webp",
+    summary: "Descript 用推理模型完成存量内容库的自动本地化：时间轴不塌、语义不走样，是配音自动化的核心难点。",
+    tags: ["配音", "本地化", "时间轴对齐"]
+  },
+  {
+    id: "higgsfield-cinematic", title: "一句想法变成电影感短片", sub: "How Higgsfield turns simple ideas into cinematic social videos",
+    kind: "case", source: "openai", url: "https://openai.com/index/higgsfield",
+    date: "2026-01-21", author: "OpenAI", image: "assets/media/higgsfield-cinematic.webp",
+    summary: "Higgsfield 用 GPT-4.1、GPT-5 与 Sora 2 串起一条链路：输入越简单，越依赖提示词与风格模板的可复用性。",
+    tags: ["社交短片", "提示词模板", "风格一致性"]
+  },
+  {
+    id: "invideo-speed", title: "出片速度提升 10 倍之后", sub: "Invideo AI uses OpenAI models to create videos 10x faster",
+    kind: "case", source: "openai", url: "https://openai.com/index/invideo-ai",
+    date: "2025-07-17", author: "OpenAI", image: "assets/media/invideo-speed.webp",
+    summary: "invideo 把 GPT-4.1、图像模型与语音模型拼成一条出片流水线，从创意到成片压缩到分钟级。",
+    tags: ["流水线", "语音合成", "成片效率"]
+  },
+  {
+    id: "vallee-duhamel", title: "Vallée Duhamel：用 Sora 造世界", sub: "Vallée Duhamel & Sora",
+    kind: "case", source: "openai", url: "https://openai.com/index/sora-vallee-duhamel",
+    date: "2024-12-09", author: "OpenAI", image: "assets/media/vallee-duhamel.webp",
+    summary: "双人导演组谈他们怎么把 Sora 当作美术部门：先搭世界观，再用镜头一段段试出来。",
+    tags: ["导演方法", "世界观", "美术"]
+  },
+  {
+    id: "sikkal", title: "AI 恐怖短片《Sikkal》拿下 Filmathon", sub: "AI Horror Short 'Sikkal' Wins WIF India x Google Flow Filmathon",
+    kind: "case", source: "variety", url: "https://variety.com/2026/film/festivals/ai-horror-short-sikkal-wif-india-google-flow-filmathon-1236951406/",
+    date: "2026-11-25", author: "Variety", image: "assets/media/sikkal.webp",
+    summary: "印度 WIF 与 Google Flow 合办的 AI 短片竞赛揭晓：恐怖类型在生成视频里反而更容易做完整叙事。",
+    tags: ["短片竞赛", "恐怖类型", "Google Flow"]
+  },
+  {
+    id: "sora-music-video", title: "第一支 Sora 音乐视频", sub: "1st SORA music video, how SORA is evolving & guessing possible pricing",
+    kind: "case", source: "fxguide", url: "https://www.fxguide.com/fxfeatured/1st-sora-music-video-how-sora-is-evolving-guessing-possible-pricing/",
+    date: "2024-05-08", author: "fxguide", image: "assets/media/sora-music-video.webp",
+    summary: "MV 导演用 Sora 做的第一支成片，兼谈当时模型的能力边界与按秒计价的成本推算。",
+    tags: ["音乐视频", "成本", "早期实验"]
+  },
+
+  /* ---------- 模型 ---------- */
+  {
+    id: "sora-2", title: "Sora 2：带对白与环境音的视频生成", sub: "Sora 2 is here",
+    kind: "model", source: "openai", url: "https://openai.com/index/sora-2",
+    date: "2025-09-30", author: "OpenAI", image: "assets/media/sora-2.webp",
+    summary: "同步对白与音效是这一代最实质的变化：视频模型开始同时负责声音，剪辑阶段的工作被前移。",
+    tags: ["音频同步", "对白", "模型发布"]
+  },
+  {
+    id: "sora-2-card", title: "Sora 2 系统卡：能力与边界", sub: "Sora 2 System Card",
+    kind: "model", source: "openai", url: "https://openai.com/index/sora-2-system-card",
+    date: "2025-09-30", author: "OpenAI", image: "assets/media/sora-2-card.webp",
+    summary: "系统卡里最值得读的不是跑分，而是失败案例的分类：物理连续性、长镜头一致性与音频可靠性的真实水位。",
+    tags: ["系统卡", "评测", "风险"]
+  },
+  {
+    id: "disney-sora", title: "迪士尼把 200+ 角色放进 Sora", sub: "The Walt Disney Company and OpenAI reach landmark agreement",
+    kind: "news", source: "openai", url: "https://openai.com/index/disney-sora-agreement",
+    date: "2025-12-11", author: "OpenAI", image: "assets/media/disney-sora.webp",
+    summary: "迪士尼、漫威、皮克斯与星战的 200 多个角色授权进入 Sora，用于粉丝短片——版权方第一次大规模正面入场。",
+    tags: ["版权授权", "IP", "粉丝创作"]
+  },
+
+  /* ---------- 技法 ---------- */
+  {
+    id: "sora-rate-limits", title: "限流之外：如何让 Sora 一直可用", sub: "Beyond rate limits: scaling access to Codex and Sora",
+    kind: "craft", source: "openai", url: "https://openai.com/index/beyond-rate-limits",
+    date: "2026-02-13", author: "OpenAI", image: "assets/media/sora-rate-limits.webp",
+    summary: "把限流、用量追踪与额度做成一套实时系统，是生成服务能不能被专业团队当生产工具用的分水岭。",
+    tags: ["基础设施", "配额", "工程"]
+  },
+  {
+    id: "sora-feed", title: "Sora 信息流的排序哲学", sub: "The Sora feed philosophy",
+    kind: "craft", source: "openai", url: "https://openai.com/index/sora-feed-philosophy",
+    date: "2026-02-03", author: "OpenAI", image: "assets/media/sora-feed.webp",
+    summary: "推荐、连接与护栏三者的取舍：一个生成视频平台的产品逻辑，往往比模型本身更决定谁能被看见。",
+    tags: ["推荐系统", "产品设计", "内容安全"]
+  },
+  {
+    id: "sora-android", title: "28 天交付 Sora Android 版", sub: "How we used Codex to ship Sora for Android in 28 days",
+    kind: "craft", source: "openai", url: "https://openai.com/index/shipping-sora-for-android-with-codex",
+    date: "2025-12-12", author: "OpenAI", image: "assets/media/sora-android.webp",
+    summary: "小团队用编码代理做并行开发、翻译与规划，把客户端交付周期压到四周——工程侧最直接的 AI 提效样本。",
+    tags: ["开发效率", "编码代理", "客户端"]
+  },
+  {
+    id: "sora-safety", title: "让 Sora 安全地开放创作", sub: "Creating with Sora safely",
+    kind: "news", source: "openai", url: "https://openai.com/index/creating-with-sora-safely",
+    date: "2026-03-23", author: "OpenAI", image: "assets/media/sora-safety.webp",
+    summary: "肖像、未成年人、推荐与家长控制的具体设计：一个视频社交产品把安全做在生成层，而不是事后审核。",
+    tags: ["安全", "肖像权", "平台治理"]
+  },
+  {
+    id: "genai-prime-time", title: "生成式 AI 够格进正片流程了吗", sub: "Is Generative AI for Video Ready for Prime Time Production?",
+    kind: "craft", source: "frameio", url: "https://blog.frame.io/2023/07/31/generative-ai-ready-for-video-production/",
+    date: "2023-07-31", author: "Frame.io", image: "assets/media/genai-prime-time.webp",
+    summary: "一篇早期的冷静评估：可控性、可重复性与交付规范，才是生成工具进不了正片流程的真正原因。",
+    tags: ["制作流程", "可控性", "评估"]
+  },
+  {
+    id: "fxg-genai-fieldguide", title: "生成式 AI 在影视管线里的实务指南", sub: "Generative AI in media and entertainment",
+    kind: "craft", source: "fxguide", url: "https://www.fxguide.com/fxfeatured/generative-ai-in-media-and-entertainment/",
+    date: "2024-11-18", author: "fxguide", image: "assets/media/fxg-genai-fieldguide.webp",
+    summary: "把生成工具放进预演、概念设计、清理与延伸这四个环节分别看：哪里真的省时间，哪里只是换了个说法。",
+    tags: ["视效管线", "预演", "概念设计"]
+  },
+  {
+    id: "nle-ai-battle", title: "三家剪辑台各自的 AI 押注", sub: "AI: the battleground for Final Cut Pro vs. Premiere Pro vs. Resolve",
+    kind: "craft", source: "fxguide", url: "https://www.fxguide.com/quicktakes/ai-the-battleground-for-fcp-vs-premiere-pro-vs-resolve/",
+    date: "2024-05-10", author: "fxguide", image: "assets/media/nle-ai-battle.webp",
+    summary: "Final Cut、Premiere 与 Resolve 的 AI 功能对照：自动字幕、语音剪辑、对象遮罩，三条不同的产品路线。",
+    tags: ["剪辑软件", "字幕", "遮罩"]
+  },
+  {
+    id: "nerf-art", title: "NeRF 入门：从照片重建场景", sub: "The art of NeRFs, part one",
+    kind: "craft", source: "fxguide", url: "https://www.fxguide.com/fxfeatured/the-art-of-nerfs-part1/",
+    date: "2023-08-31", author: "fxguide", image: "assets/media/nerf-art.webp",
+    summary: "在生成视频之前，先理解可漫游场景是怎么被重建的——NeRF 的思路至今仍影响运镜与空间一致性。",
+    tags: ["NeRF", "三维重建", "运镜"]
+  },
+
+  /* ---------- 行业 ---------- */
+  {
+    id: "doc-archive-ai", title: "纪录片素材卖给 AI 训练库之后", sub: "What happens when documentary makers sell their footage to AI aggregators?",
+    kind: "news", source: "variety", url: "https://variety.com/2026/film/global/docmakers-archive-sale-ai-training-dos-and-donts-1236951760/",
+    date: "2026-11-19", author: "Variety", image: "assets/media/doc-archive-ai.webp",
+    summary: "素材库交易正在改写纪录片的经济模型：一次性买断与长期授权之间，创作者真正让出的是什么。",
+    tags: ["素材授权", "训练数据", "纪录片"]
+  },
+  {
+    id: "ai-costlier", title: "AI 可能让拍片比 35mm 更贵", sub: "AI could make filmmaking costlier than the 35mm era, Korean pioneers warn",
+    kind: "news", source: "variety", url: "https://variety.com/2026/film/markets-festivals/ai-films-costlier-35mm-era-korean-pioneers-warn-1236951546/",
+    date: "2026-11-08", author: "Variety", image: "assets/media/ai-costlier.webp",
+    summary: "韩国创作者在论坛上泼的冷水：算力、试错与返工成本叠加后，AI 制作的单位成本未必低于胶片时代。",
+    tags: ["成本", "制作经济", "论坛"]
+  },
+  {
+    id: "autodesk-wonder", title: "Autodesk 收购 Wonder Dynamics", sub: "Autodesk buys Wonder Dynamics",
+    kind: "news", source: "fxguide", url: "https://www.fxguide.com/fxfeatured/autodesk-buys-wonder-dynamics/",
+    date: "2024-05-21", author: "fxguide", image: "assets/media/autodesk-wonder.webp",
+    summary: "AI 角色动画工具被并入主流 DCC：生成式能力不再以独立产品的形式存在，而是变成软件里的一个按钮。",
+    tags: ["收购", "角色动画", "DCC"]
+  },
+
+  /* ---------- 工具（GitHub） ---------- */
+  {
+    id: "comfyui", title: "ComfyUI", sub: "Comfy-Org/ComfyUI",
+    kind: "tool", source: "github", url: "https://github.com/Comfy-Org/ComfyUI",
+    date: "2023-01-17", author: "Comfy-Org",
+    summary: "节点式生成工作流的事实标准：把采样、条件与后处理拆成可连线的节点，本地推理与视频流水线大多从它起步。",
+    tags: ["节点工作流", "本地推理", "扩散模型"],
+    stats: { stars: 150894, forks: 18098, language: "Python", pushed: "2026-12-11" }
+  },
+  {
+    id: "openmontage", title: "OpenMontage", sub: "OpenMontageInc/OpenMontage",
+    kind: "tool", source: "github", url: "https://github.com/OpenMontageInc/OpenMontage",
+    date: "2026-03-29", author: "OpenMontage",
+    summary: "开源的 agentic 视频生产系统：12 条生产流水线、100+ 工具、700+ 制作知识文件，把编码助手变成一支制片组。",
+    tags: ["agent", "生产流水线", "ffmpeg"],
+    stats: { stars: 87003, forks: 11928, language: "Python", pushed: "2026-12-09" }
+  },
+  {
+    id: "hyperframes", title: "Hyperframes", sub: "heygen-com/hyperframes",
+    kind: "tool", source: "github", url: "https://github.com/heygen-com/hyperframes",
+    date: "2026-03-10", author: "HeyGen",
+    summary: "HeyGen 开源的 AI 视频编辑器：写 HTML、渲染 MP4，可以剪自己的素材，也可以整段重制。",
+    tags: ["视频编辑器", "HTML 渲染", "agent skills"],
+    stats: { stars: 98642, forks: 9451, language: "TypeScript", pushed: "2026-12-11" }
+  },
+  {
+    id: "comfyui-manager", title: "ComfyUI Manager", sub: "Comfy-Org/ComfyUI-Manager",
+    kind: "tool", source: "github", url: "https://github.com/Comfy-Org/ComfyUI-Manager",
+    date: "2023-04-23", author: "Comfy-Org",
+    summary: "ComfyUI 的插件管家：安装、禁用、删除自定义节点，顺带解决缺件与环境迁移这类最常见的失败原因。",
+    tags: ["插件管理", "环境", "ComfyUI"],
+    stats: { stars: 17075, forks: 2668, language: "Python", pushed: "2026-12-11" }
+  },
+  {
+    id: "invokeai", title: "InvokeAI", sub: "invoke-ai/InvokeAI",
+    kind: "tool", source: "github", url: "https://github.com/invoke-ai/InvokeAI",
+    date: "2022-08-17", author: "Invoke",
+    summary: "面向专业创作者的生成工作台，图像与视频共用一套画布：图生图、局部重绘与分层控制都在同一个界面里。",
+    tags: ["创作工作台", "局部重绘", "图生图"],
+    stats: { stars: 29325, forks: 3163, language: "TypeScript", pushed: "2026-12-11" }
+  },
+  {
+    id: "wan22", title: "Wan 2.2", sub: "Wan-Video/Wan2.2",
+    kind: "tool", source: "github", url: "https://github.com/Wan-Video/Wan2.2",
+    date: "2025-07-28", author: "Wan-Video",
+    summary: "阿里 Wan 系列的开源视频生成模型：MoE 架构，文生与图生视频，权重与推理代码同步放出。",
+    tags: ["开源权重", "MoE", "图生视频"],
+    stats: { stars: 19543, forks: 2671, language: "Python", pushed: "2026-09-21" }
+  },
+  {
+    id: "hunyuanvideo", title: "HunyuanVideo", sub: "Tencent-Hunyuan/HunyuanVideo",
+    kind: "tool", source: "github", url: "https://github.com/Tencent-Hunyuan/HunyuanVideo",
+    date: "2024-11-28", author: "腾讯混元",
+    summary: "腾讯混元的视频生成框架，训练与推理代码齐全，是少数把完整训练链路开出来的大模型项目。",
+    tags: ["开源权重", "训练代码", "Diffusion Transformer"],
+    stats: { stars: 12888, forks: 1428, language: "Python", pushed: "2026-10-08" }
+  },
+  {
+    id: "ltxvideo", title: "LTX-Video", sub: "Lightricks/LTX-Video",
+    kind: "tool", source: "github", url: "https://github.com/Lightricks/LTX-Video",
+    date: "2024-11-20", author: "Lightricks",
+    summary: "主打速度的 DiT 视频模型：消费级显卡上也能跑实时预览，适合把生成塞进迭代频繁的分镜环节。",
+    tags: ["实时预览", "DiT", "消费级显卡"],
+    stats: { stars: 11670, forks: 1290, language: "Python", pushed: "2026-11-02" }
+  },
+  {
+    id: "cogvideo", title: "CogVideo", sub: "zai-org/CogVideo",
+    kind: "tool", source: "github", url: "https://github.com/zai-org/CogVideo",
+    date: "2022-05-29", author: "智谱",
+    summary: "CogVideoX 系列：文生与图生视频的早期开源基线，很多后续工作都拿它当对照实验。",
+    tags: ["开源基线", "文生视频", "研究"],
+    stats: { stars: 13257, forks: 1407, language: "Python", pushed: "2025-11-04" }
+  },
+  {
+    id: "videolingo", title: "VideoLingo", sub: "Huanshere/VideoLingo",
+    kind: "tool", source: "github", url: "https://github.com/Huanshere/VideoLingo",
+    date: "2024-08-09", author: "Huanshere",
+    summary: "一条命令完成字幕切割、翻译、对齐甚至配音，把搬运视频里最耗人的那一段自动化掉。",
+    tags: ["字幕", "翻译", "配音"],
+    stats: { stars: 19581, forks: 2168, language: "Python", pushed: "2026-11-13" }
+  },
+  {
+    id: "opencreator", title: "OpenCreator", sub: "krillinai/OpenCreator",
+    kind: "tool", source: "github", url: "https://github.com/krillinai/OpenCreator",
+    date: "2024-12-17", author: "Krillin AI",
+    summary: "前身 KrillinAI：120+ 语言的视频翻译与配音，外加重写、生图、TTS 的创作者工作台。",
+    tags: ["多语言", "配音", "桌面应用"],
+    stats: { stars: 15040, forks: 1724, language: "TypeScript", pushed: "2026-12-11" }
+  },
+  {
+    id: "palmier", title: "Palmier Pro", sub: "palmier-io/palmier-pro",
+    kind: "tool", source: "github", url: "https://github.com/palmier-io/palmier-pro",
+    date: "2026-04-07", author: "Palmier",
+    summary: "为 AI 重写的 macOS 原生剪辑器：时间线、素材与模型调用在同一个进程里，走 MCP 接外部工具。",
+    tags: ["macOS", "原生剪辑器", "MCP"],
+    stats: { stars: 14851, forks: 1168, language: "Swift", pushed: "2026-12-11" }
+  },
+  {
+    id: "vimax", title: "ViMax", sub: "HKUDS/ViMax",
+    kind: "tool", source: "github", url: "https://github.com/HKUDS/ViMax",
+    date: "2025-03-30", author: "HKUDS",
+    summary: "把导演、编剧、制片与生成器塞进同一个 agent，并附论文：多智能体协作做长视频的一次系统尝试。",
+    tags: ["多智能体", "长视频", "论文"],
+    stats: { stars: 13419, forks: 2033, language: "Python", pushed: "2026-12-11" }
+  },
+  {
+    id: "shotcraft", title: "Video Shotcraft", sub: "Vincentwei1021/video-shotcraft",
+    kind: "tool", source: "github", url: "https://github.com/Vincentwei1021/video-shotcraft",
+    date: "2026-07-19", author: "Vincent Wei",
+    summary: "给编码助手的「分镜手册」：124 张镜头配方、150 个运动预览，用 Remotion 渲染可编辑的产品片。",
+    tags: ["分镜配方", "Remotion", "产品片"],
+    stats: { stars: 26484, forks: 2378, language: "TypeScript", pushed: "2026-12-09" }
+  },
+  {
+    id: "openmotion", title: "OpenMotion", sub: "nexu-io/openmotion",
+    kind: "tool", source: "github", url: "https://github.com/nexu-io/openmotion",
+    date: "2026-05-11", author: "Nexu",
+    summary: "把参考视频逆向成可编辑的动效图层，套上品牌套件后直接导出各平台画幅——开源版的 Motion 替代路线。",
+    tags: ["动效", "品牌套件", "多平台导出"],
+    stats: { stars: 19616, forks: 1966, language: "TypeScript", pushed: "2026-12-11" }
+  },
+  {
+    id: "reavideo", title: "REA Video", sub: "JuneYaooo/rea-video",
+    kind: "tool", source: "github", url: "https://github.com/JuneYaooo/rea-video",
+    date: "2026-10-29", author: "JuneYaooo",
+    summary: "逐镜头逆向任何视频：哪些是实拍、哪些是 AI 生成、哪些是代码做的，并按 VIDEO.md 格式给出复刻路径。",
+    tags: ["拆片", "复刻", "格式规范"],
+    stats: { stars: 18092, forks: 2593, language: "Python", pushed: "2026-12-11" }
+  },
+  {
+    id: "lemo", title: "Lemo Opuscar", sub: "lemomo-ai/lemo-opuscar",
+    kind: "tool", source: "github", url: "https://github.com/lemomo-ai/lemo-opuscar",
+    date: "2026-09-26", author: "Lemomo",
+    summary: "99 个「用代码拍的电影」风格模板，每个都附风格提示词与一支完整示范片，可替换成自己的。",
+    tags: ["风格模板", "代码影像", "提示词"],
+    stats: { stars: 28302, forks: 3765, language: "JavaScript", pushed: "2026-11-26" }
+  },
+  {
+    id: "toonflow", title: "Toonflow", sub: "HBAI-Ltd/Toonflow-app",
+    kind: "tool", source: "github", url: "https://github.com/HBAI-Ltd/Toonflow-app",
+    date: "2026-01-29", author: "HBAI",
+    summary: "短剧与漫剧的整条生产线：剧本、智能分镜、角色与场景资产管理、图生视频，用无限画布组织。",
+    tags: ["短剧", "分镜", "角色一致性"],
+    stats: { stars: 24212, forks: 4449, language: "TypeScript", pushed: "2026-12-09" }
+  },
+  {
+    id: "waoowaoo", title: "Waoowaoo", sub: "waooAI/waoowaoo",
+    kind: "tool", source: "github", url: "https://github.com/waooAI/waoowaoo",
+    date: "2026-01-22", author: "waooAI",
+    summary: "面向短剧到实拍的全流程 AI 制片平台，卖点不是生成质量而是「可控」：分镜、资产与镜头都要可回退。",
+    tags: ["制片平台", "可控性", "短剧"],
+    stats: { stars: 15090, forks: 3258, language: "TypeScript", pushed: "2026-09-21" }
+  },
+  {
+    id: "pixelle", title: "Pixelle Video", sub: "ATH-MaaS/Pixelle-Video",
+    kind: "tool", source: "github", url: "https://github.com/ATH-MaaS/Pixelle-Video",
+    date: "2025-11-07", author: "ATH MaaS",
+    summary: "全自动短视频引擎：ComfyUI 驱动，把脚本、配音、画面与成片串成一条可批量跑的流水线。",
+    tags: ["自动化", "ComfyUI", "批量生产"],
+    stats: { stars: 30865, forks: 4468, language: "Python", pushed: "2026-06-14" }
+  },
+  {
+    id: "duix", title: "Duix Avatar", sub: "duixcom/Duix-Avatar",
+    kind: "tool", source: "github", url: "https://github.com/duixcom/Duix-Avatar",
+    date: "2024-12-24", author: "Duix",
+    summary: "可离线运行的数字人工具包：克隆形象与声音，本地生成口播视频，数据不出机器。",
+    tags: ["数字人", "离线", "口播"],
+    stats: { stars: 16767, forks: 2873, language: "C", pushed: "2026-04-21" }
+  },
 ];
 
-const WORKS = [
-  {
-    id: "after-last-train", title: "末班车之后", en: "After the Last Train",
-    cat: "city", creator: "northloop", model: "sora-2",
-    date: "2026-12-09", duration: 8, aspect: "16:9", res: "1920×1080", fps: 24, seed: "8812-04",
-    tags: ["夜景", "雾气", "长焦", "胶片颗粒"],
-    brief: "凌晨一点的空站台，钠灯在薄雾里散开，列车尾灯缩成一颗橙点。",
-    prompt: "A deserted commuter platform at 01:40, sodium lamps bleeding through low fog, the last train's tail lights receding into the tunnel, 35mm anamorphic lens, fine halation, cold amber grade, very slow push-in, 24fps, no people."
-  },
-  {
-    id: "blue-hour-bridge", title: "蓝调桥影", en: "Blue Hour Bridge",
-    cat: "city", creator: "ninevolt", model: "veo-3",
-    date: "2026-12-06", duration: 10, aspect: "16:9", res: "1920×1080", fps: 24, seed: "4120-77",
-    tags: ["蓝调时刻", "桥梁", "仰角", "结构"],
-    brief: "蓝调时刻的悬索桥，钢索在渐暗的天空里拉出锐利的斜线。",
-    prompt: "Low-angle dolly beneath a suspension bridge at blue hour, steel cables cutting sharp diagonals across a gradient dusk sky, distant traffic bokeh, faint mist, subtle camera drift, cinematic 2.39:1 framing feel, cool cyan shadows."
-  },
-  {
-    id: "grid-city", title: "网格城市", en: "Grid City",
-    cat: "city", creator: "northloop", model: "runway-g4",
-    date: "2026-11-28", duration: 6, aspect: "16:9", res: "1920×1080", fps: 30, seed: "2201-13",
-    tags: ["黑白", "俯瞰", "建筑", "高反差"],
-    brief: "黑白高空俯瞰，楼群像电路板一样排列，云影缓慢掠过。",
-    prompt: "High-altitude aerial over a dense monochrome skyline, skyscrapers reading as circuit traces, slow cloud shadows sweeping across the grid, hard contrast black and white, gentle parallax drift, architectural documentary tone."
-  },
-  {
-    id: "old-town-noon", title: "旧城正午", en: "Old Town Noon",
-    cat: "city", creator: "atelier", model: "kling-25",
-    date: "2026-11-21", duration: 7, aspect: "9:16", res: "1080×1920", fps: 24, seed: "7734-09",
-    tags: ["竖屏", "街景", "侧光", "欧洲"],
-    brief: "旧城窄巷的正午侧光，墙面被切成明暗两半，行人只剩影子。",
-    prompt: "Vertical street portrait of a European old-town alley at noon, hard sidelight bisecting sun-bleached facades, a single passer-by reduced to a long shadow, warm stone tones, 50mm, slight handheld sway, 9:16."
-  },
-  {
-    id: "desk-protocol", title: "工作台协议", en: "Desk Protocol",
-    cat: "brand", creator: "halcyon", model: "veo-3",
-    date: "2026-12-08", duration: 6, aspect: "16:9", res: "1920×1080", fps: 30, seed: "5501-22",
-    tags: ["产品", "手部", "桌面", "俯拍"],
-    brief: "俯拍工作台，手在键盘上落下的瞬间，咖啡杯沿还冒着热气。",
-    prompt: "Top-down commercial shot of a designer's desk, hands entering frame to type on a laptop, steam curling off a ceramic cup, soft window light raking across oak, shallow focus falloff, subtle 0.5x slow motion, clean lifestyle grade."
-  },
-  {
-    id: "chrome-revival", title: "镀铬复兴", en: "Chrome Revival",
-    cat: "brand", creator: "halcyon", model: "kling-25",
-    date: "2026-12-04", duration: 9, aspect: "9:16", res: "1080×1920", fps: 24, seed: "9903-31",
-    tags: ["竖屏", "汽车", "镀铬", "复古"],
-    brief: "老爷车的镀铬格栅在夕阳里反光，镜头沿车身缓慢滑过。",
-    prompt: "Vertical automotive beauty shot gliding along the chrome grille of a 1930s sedan at golden hour, sun flares blooming off polished metal, dust motes in warm air, slow lateral truck move, shallow depth of field, retro editorial grade, 9:16."
-  },
-  {
-    id: "morning-extraction", title: "晨间萃取", en: "Morning Extraction",
-    cat: "brand", creator: "softmachine", model: "hailuo-02",
-    date: "2026-11-30", duration: 5, aspect: "16:9", res: "1920×1080", fps: 30, seed: "3388-07",
-    tags: ["食品", "微距", "晨光", "生活方式"],
-    brief: "法压壶压下的瞬间，咖啡油脂翻涌，晨光穿过玻璃杯。",
-    prompt: "Macro tabletop shot of a French press plunger descending, crema swirling in backlit glass, morning sun flare through a window, linen and dried flowers softly out of focus in the background, warm neutral grade, tactile slow motion."
-  },
-  {
-    id: "berry-glaze", title: "莓果糖衣", en: "Berry Glaze",
-    cat: "brand", creator: "softmachine", model: "pika-22",
-    date: "2026-11-24", duration: 5, aspect: "16:9", res: "1600×900", fps: 24, seed: "1107-45",
-    tags: ["微距", "食品", "高饱和", "广告"],
-    brief: "糖霜覆在树莓表面，光扫过时颗粒像雪一样亮起来。",
-    prompt: "Extreme macro of frosted raspberries dusted with sugar, a soft light sweep revealing crystalline texture, juicy magenta highlights against a pale background, hyper-detailed food commercial look, very shallow depth of field."
-  },
-  {
-    id: "paper-and-symbol", title: "纸与符号", en: "Paper & Symbol",
-    cat: "brand", creator: "grid", model: "runway-g4",
-    date: "2026-11-18", duration: 6, aspect: "16:9", res: "1920×1080", fps: 24, seed: "6620-18",
-    tags: ["黑白", "文具", "平铺", "极简"],
-    brief: "黑白平铺的纸张与墨盒，物件之间的间距被精确到毫米。",
-    prompt: "Overhead black-and-white still life of paper, ink cartridges and a mechanical keyboard arranged on a white sweep, precise millimeter spacing, single soft box from the left, matte paper texture, silent product editorial, tiny camera creep."
-  },
-  {
-    id: "fog-route", title: "雾行公路", en: "Fog Route",
-    cat: "nature", creator: "mori", model: "veo-3",
-    date: "2026-12-07", duration: 10, aspect: "16:9", res: "1920×1080", fps: 24, seed: "4488-02",
-    tags: ["雾气", "公路", "车拍", "森林"],
-    brief: "清晨林间公路，车灯切开浓雾，光柱缓慢前移。",
-    prompt: "Car-mounted shot down a forest road at dawn, headlights carving volumetric shafts through dense fog, wet asphalt reflections, fir silhouettes sliding past, steady forward motion, cool green shadows with warm highlight bloom, filmic."
-  },
-  {
-    id: "tide-survey", title: "潮汐测绘", en: "Tide Survey",
-    cat: "nature", creator: "mori", model: "sora-2",
-    date: "2026-12-02", duration: 8, aspect: "16:9", res: "1920×1080", fps: 30, seed: "7755-16",
-    tags: ["航拍", "海岸", "俯视", "青绿"],
-    brief: "垂直俯拍海岸线，白浪一层层推开，海水从青绿过渡到深蓝。",
-    prompt: "Nadir aerial of a rocky coastline, white foam rings expanding in rhythm, water gradient shifting from turquoise shallows to deep navy, gulls as tiny specks, slow rotation, documentary clarity, high dynamic range."
-  },
-  {
-    id: "spherical-specimen", title: "球状标本", en: "Spherical Specimen",
-    cat: "nature", creator: "mori", model: "veo-3",
-    date: "2026-11-26", duration: 9, aspect: "16:9", res: "1920×1080", fps: 24, seed: "9021-58",
-    tags: ["微距", "植物", "纹理", "静物"],
-    brief: "俯拍的仙人掌球体，刺在柔光里排成精确的螺旋，像一件几何标本。",
-    prompt: "Top-down macro of a small spherical cactus in a white ceramic cup, spines arranged in precise Fibonacci spirals, soft diffused window light, shallow depth of field falling off across the rim, muted warm neutral palette, extremely slow zoom in."
-  },
-  {
-    id: "rocks-and-sea", title: "礁石与海", en: "Rocks & Sea",
-    cat: "nature", creator: "fogbank", model: "kling-25",
-    date: "2026-11-20", duration: 6, aspect: "9:16", res: "1080×1920", fps: 24, seed: "3012-11",
-    tags: ["竖屏", "海浪", "慢门", "礁石"],
-    brief: "竖幅的海浪拍在礁石上，水花在慢门下化成一层白纱。",
-    prompt: "Vertical long-exposure style seascape, waves breaking over dark basalt rocks, spray rendered as soft white veils, overcast diffuse light, muted teal and slate palette, very slow shutter feel, 9:16 composition."
-  },
-  {
-    id: "golden-savanna", title: "金色草原", en: "Golden Savanna",
-    cat: "nature", creator: "fogbank", model: "sora-2",
-    date: "2026-11-14", duration: 7, aspect: "16:9", res: "1920×1080", fps: 24, seed: "5544-25",
-    tags: ["暖调", "草原", "剪影", "史诗"],
-    brief: "黄昏草原，孤树剪影与低垂云层，风吹过金色的草。",
-    prompt: "Wide savanna at dusk, a single acacia silhouette against layered storm clouds, golden grass rippling in wind, warm dust haze, epic landscape composition, slow lateral pan, subtle film grain."
-  },
-  {
-    id: "backlit-field", title: "逆光金田", en: "Backlit Field",
-    cat: "portrait", creator: "yuki", model: "veo-3",
-    date: "2026-12-05", duration: 7, aspect: "16:9", res: "1920×1080", fps: 24, seed: "6621-40",
-    tags: ["逆光", "人像", "浅景深", "金色"],
-    brief: "逆光下的侧脸，发丝边缘被镀上一层金，背景化成奶油般的散景。",
-    prompt: "Backlit medium close-up of a woman in a sunlit field, rim light igniting loose strands of hair, warm golden haze, background dissolved into creamy bokeh, 85mm f/1.4, gentle handheld breathing, skin texture preserved, editorial portrait grade."
-  },
-  {
-    id: "two-in-fog", title: "雾中双影", en: "Two in the Fog",
-    cat: "portrait", creator: "yuki", model: "runway-g4",
-    date: "2026-11-22", duration: 6, aspect: "9:16", res: "1080×1920", fps: 30, seed: "8890-03",
-    tags: ["竖屏", "剪影", "彩雾", "概念"],
-    brief: "两个人影站在彩色烟雾里，轮廓被光晕吞掉一半。",
-    prompt: "Vertical conceptual shot of two figures standing in colored smoke, silhouettes half-swallowed by magenta and cyan haze, backlight defining edges, slow drifting particles, mysterious fashion-film mood, 9:16."
-  },
-  {
-    id: "bokeh-poem", title: "散景之诗", en: "Bokeh Poem",
-    cat: "abstract", creator: "pale", model: "pika-22",
-    date: "2026-12-03", duration: 5, aspect: "16:9", res: "1920×1080", fps: 30, seed: "1234-56",
-    tags: ["散景", "失焦", "光斑", "抽象"],
-    brief: "完全失焦的彩色光斑缓慢漂移，像一段被记住的旋律。",
-    prompt: "Fully defocused bokeh field, overlapping circles of colored light in pink, teal and amber drifting slowly, gentle chromatic bloom, no subject, meditative abstract motion, anamorphic bokeh shaping."
-  },
-  {
-    id: "rain-window", title: "雨窗折射", en: "Rain Window",
-    cat: "abstract", creator: "pale", model: "hailuo-02",
-    date: "2026-11-27", duration: 6, aspect: "16:9", res: "1920×1080", fps: 24, seed: "7788-12",
-    tags: ["雨滴", "折射", "城市", "失焦"],
-    brief: "雨滴挂在玻璃上，把窗外的城市折成一颗颗倒立的小世界。",
-    prompt: "Macro of raindrops on a window pane, each droplet refracting an inverted fragment of city lights, slow rack focus from glass surface to street beyond, cool desaturated palette with warm pinpoint highlights, contemplative."
-  },
-  {
-    id: "leaf-section", title: "叶脉切片", en: "Leaf Section",
-    cat: "abstract", creator: "pale", model: "runway-g4",
-    date: "2026-11-16", duration: 5, aspect: "9:16", res: "1080×1920", fps: 24, seed: "4455-19",
-    tags: ["竖屏", "植物", "微距", "色块"],
-    brief: "叶片的微观结构被放大成色块，蓝与黄在同一画面里对峙。",
-    prompt: "Vertical abstract macro of a leaf surface, veins reading as bold graphic lines, saturated yellow-green against deep indigo shadows, high contrast, slow lateral drift, botanical texture as pure composition, 9:16."
-  },
-  {
-    id: "type-specimen", title: "字形标本 S", en: "Type Specimen S",
-    cat: "type", creator: "grid", model: "sora-2",
-    date: "2026-12-10", duration: 8, aspect: "16:9", res: "1920×1080", fps: 30, seed: "0001-99",
-    tags: ["字体", "网格", "黑白", "版式"],
-    brief: "字形样张在网格上逐格亮起，标尺与字重标注跟着一起呼吸。",
-    prompt: "Typography specimen plate on a white grid, multiple weights of the letter S revealing one by one, measurement rules and baseline marks animating in, black ink on matte paper, precise graphic-design motion, top-down locked camera."
-  },
-  {
-    id: "concrete-line", title: "混凝土的线", en: "Concrete Line",
-    cat: "space", creator: "atelier", model: "veo-3",
-    date: "2026-12-01", duration: 9, aspect: "16:9", res: "1920×1080", fps: 24, seed: "5512-08",
-    tags: ["建筑", "光影", "极简", "混凝土"],
-    brief: "清水混凝土墙面上，一道光缝缓慢移动，把空间切成两半。",
-    prompt: "Minimal architectural study, hard sunlight slicing a board-formed concrete wall, a thin band of light traveling as the camera dollies laterally, deep shadow blocks, dust in the beam, silent monumental atmosphere, neutral grade."
-  },
-  {
-    id: "green-window", title: "绿窗", en: "Green Window",
-    cat: "space", creator: "atelier", model: "kling-25",
-    date: "2026-11-23", duration: 6, aspect: "9:16", res: "1080×1920", fps: 24, seed: "9077-14",
-    tags: ["竖屏", "室内", "窗", "植被"],
-    brief: "老窗框外是层层叠叠的绿，室内只剩下一小片安静的光。",
-    prompt: "Vertical interior shot looking out through an old wooden window frame, layered green foliage beyond, dim room and a pool of soft daylight on the sill, dust motes drifting, quiet contemplative mood, 9:16."
-  },
-  {
-    id: "tower-and-tree", title: "铁塔与树", en: "Tower & Tree",
-    cat: "space", creator: "atelier", model: "runway-g4",
-    date: "2026-11-12", duration: 7, aspect: "16:9", res: "1920×1080", fps: 24, seed: "6712-33",
-    tags: ["城市", "历史建筑", "侧光", "构图"],
-    brief: "铁塔在树影后面露出半截，午后侧光把立面的雕花照得很清楚。",
-    prompt: "Telephoto framing of an iron tower partly veiled by bare tree branches, warm afternoon sidelight raking ornate stone facades, compressed depth, gentle parallax as the camera trucks left, European city atmosphere."
-  },
-  {
-    id: "sound-pressure", title: "声压", en: "Sound Pressure",
-    cat: "music", creator: "lowend", model: "sora-2",
-    date: "2026-11-19", duration: 8, aspect: "16:9", res: "1920×1080", fps: 60, seed: "3344-77",
-    tags: ["舞台", "光束", "氛围", "音乐"],
-    brief: "舞台光束在烟雾里炸开，人群只剩下举起的手臂和光斑。",
-    prompt: "Concert stage shot from the crowd, volumetric light beams piercing haze, silhouetted hands raised, lens flare and light bloom on every pulse, high frame rate feel, deep blacks with saturated magenta and cyan, immersive live energy."
-  },
-];
+/* 首页首屏：大图 + 叠放小图 */
+const HERO = { main: "sikkal", small: "doc-archive-ai" };
 
-const FEATURED = ["after-last-train", "desk-protocol", "tide-survey", "type-specimen"];
+/* 编辑精选（首页精选区与 ?pick=1 过滤） */
+const FEATURED = ["sikkal", "sora-music-video", "hyperframes", "higgsfield-ten-minutes"];
 
-const STATS = { works: WORKS.length, categories: CATEGORIES.length, models: MODELS.length, creators: CREATORS.length };
+const STATS = {
+  entries: ENTRIES.length,
+  cases: ENTRIES.filter((e) => e.kind === "case").length,
+  tools: ENTRIES.filter((e) => e.kind === "tool").length,
+  sources: SOURCES.length,
+};
+
+const UPDATED = "2026-12-11";

@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>FRAMELOOP — AI 影像作品档案</title>
-<meta name="description" content="FRAMELOOP 收录 24 部 AI 生成短片与商业案例，按分类、模型与创作者重新编排。看片、读提示词、拆工作流。" />
+<title>FRAMELOOP — AI 影像索引</title>
+<meta name="description" content="FRAMELOOP 从 RSS 与 GitHub 采集 AI 影像条目，人工策展后归档：案例、模型、开源工具、技法与行业动态，每条都指向原文。" />
 <meta name="theme-color" content="#FAFAFA" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="FRAMELOOP — AI 影像作品档案" />
-<meta property="og:description" content="24 部 AI 短片，8 个分类，6 个模型。看片、读提示词、拆工作流。" />
+<meta property="og:title" content="FRAMELOOP — AI 影像索引" />
+<meta property="og:description" content="45 条 AI 影像条目，5 个分类，5 个采集来源，每条都指向原文。" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2318181B'/%3E%3Crect x='7' y='9' width='18' height='14' rx='2.5' fill='none' stroke='%23F5C400' stroke-width='2'/%3E%3Cpath d='M14 13.5l6 3.5-6 3.5z' fill='%23F5C400'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="assets/css/app.css" />
@@ -38,14 +38,13 @@
 
     <nav class="nav" id="nav" aria-label="主导航">
       <a href="#/" data-link data-nav="home">探索</a>
-      <a href="#/works" data-link data-nav="works">作品库</a>
-      <a href="#/" data-link data-scroll="categories" data-nav="categories">分类</a>
-      <a href="#/" data-link data-scroll="models" data-nav="models">模型</a>
-      <a href="#/" data-link data-scroll="creators" data-nav="creators">创作者</a>
+      <a href="#/works" data-link data-nav="works">索引</a>
+      <a href="#/sources" data-link data-nav="sources">来源</a>
+      <a href="#/about" data-link data-nav="about">关于</a>
     </nav>
 
     <div class="hdr-act">
-      <button class="search-trigger" id="searchTrigger" aria-label="搜索作品">
+      <button class="search-trigger" id="searchTrigger" aria-label="搜索条目">
         <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13.2 13.2L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
         <span>搜索</span>
         <kbd>⌘K</kbd>
@@ -74,7 +73,7 @@
           </svg>
           <span class="brand-word">FRAME<em>LOOP</em></span>
         </a>
-        <p class="ftr-tag">一个克制、以画面为先的 AI 影像档案。<br/>收录作品、提示词与工作流。</p>
+        <p class="ftr-tag">把 RSS 与 GitHub 上的 AI 影像进展，<br/>收进一个可检索的索引。</p>
         <form class="sub-form" id="subForm" novalidate>
           <label class="sr" for="subEmail">邮箱</label>
           <input id="subEmail" type="email" placeholder="邮箱地址，每周一封影像简讯" autocomplete="email" />
@@ -84,38 +83,40 @@
 
       <div class="ftr-cols">
         <div>
-          <h4>作品</h4>
-          <a href="#/works?sort=new" data-link>最新入库</a>
+          <h4>索引</h4>
+          <a href="#/works?sort=new" data-link>最新收录</a>
           <a href="#/works?pick=1" data-link>编辑精选</a>
           <a href="#/works?saved=1" data-link>我的收藏</a>
+          <a href="#/works" data-link>全部条目</a>
         </div>
         <div>
           <h4>分类</h4>
-          <a href="#/works?cat=city" data-link>城市夜景</a>
-          <a href="#/works?cat=brand" data-link>品牌广告</a>
-          <a href="#/works?cat=nature" data-link>自然纪录</a>
-          <a href="#/works?cat=abstract" data-link>概念与抽象</a>
+          <a href="#/works?kind=case" data-link>案例</a>
+          <a href="#/works?kind=model" data-link>模型</a>
+          <a href="#/works?kind=tool" data-link>工具</a>
+          <a href="#/works?kind=craft" data-link>技法</a>
+          <a href="#/works?kind=news" data-link>行业</a>
         </div>
         <div>
-          <h4>模型</h4>
-          <a href="#/works?model=sora-2" data-link>Sora 2</a>
-          <a href="#/works?model=veo-3" data-link>Veo 3.1</a>
-          <a href="#/works?model=kling-25" data-link>Kling 2.5</a>
-          <a href="#/works?model=runway-g4" data-link>Gen-4</a>
+          <h4>来源</h4>
+          <a href="#/works?src=openai" data-link>OpenAI</a>
+          <a href="#/works?src=variety" data-link>Variety</a>
+          <a href="#/works?src=fxguide" data-link>fxguide</a>
+          <a href="#/works?src=github" data-link>GitHub</a>
         </div>
         <div>
           <h4>关于</h4>
           <a href="#/about" data-link>关于本站</a>
-          <a href="#/about#license" data-link>素材授权</a>
-          <a href="#/about#submit" data-link>提交作品</a>
-          <a href="#/works" data-link>全部作品<svg class="arr" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10L10 2M10 2H4M10 2v6" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg></a>
+          <a href="#/sources" data-link>采集方式</a>
+          <a href="#/about#license" data-link>版权与免责</a>
+          <a href="#/sources" data-link>来源清单<svg class="arr" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10L10 2M10 2H4M10 2v6" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg></a>
         </div>
       </div>
     </div>
 
     <div class="ftr-bot">
-      <p>© 2026 FRAMELOOP · 演示项目，影像素材为 CC 授权图库静帧，仅用于版式与交互演示。</p>
-      <p class="ftr-meta"><span class="dot-live"></span> 由 Cloudflare Pages 托管 · 静态直出</p>
+      <p>© 2026 FRAMELOOP · 内容版权归原作者与发布平台，本站仅作索引与摘要。</p>
+      <p class="ftr-meta"><span class="dot-live"></span> RSS + GitHub 采集 · 每日更新 · Cloudflare Pages</p>
     </div>
   </div>
 </footer>
@@ -125,7 +126,7 @@
   <div class="cmdk-panel">
     <div class="cmdk-head">
       <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M13.2 13.2L17 17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-      <input id="cmdkInput" type="search" placeholder="搜索作品、提示词、创作者、模型…" aria-label="搜索关键词" autocomplete="off" />
+      <input id="cmdkInput" type="search" placeholder="搜索条目、工具、来源、标签…" aria-label="搜索关键词" autocomplete="off" />
       <kbd>ESC</kbd>
     </div>
     <div class="cmdk-body" id="cmdkBody"></div>
